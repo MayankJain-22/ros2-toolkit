@@ -1,5 +1,19 @@
+# colcon output
 build/
 install/
 log/
+
+# Python
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# rosbag2 recordings (large, regenerable)
+bags/
+*.db3
+*.mcap
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
