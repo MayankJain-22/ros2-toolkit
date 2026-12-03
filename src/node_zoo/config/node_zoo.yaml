@@ -1,0 +1,15 @@
+# Top-level keys must match the ROS 2 node names.
+sensor_sim:
+  ros__parameters:
+    # Timer period is computed as 1.0 / publish_rate_hz (Hz).
+    publish_rate_hz: 2.0
+    base_temp: 25.0
+    noise_std: 0.2
+
+monitor:
+  ros__parameters:
+    # Number of recent samples retained in RollingMean.
+    window_size: 5
+    # Rolling mean above alarm_threshold triggers True on the alarm topic.
+    alarm_threshold: 28.0
+    
