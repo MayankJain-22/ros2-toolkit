@@ -1,0 +1,12 @@
+#Goal
+int32 start
+
+---
+#Result
+bool completed
+
+int32 final_value
+
+---
+#Feedback
+int32 remaining
