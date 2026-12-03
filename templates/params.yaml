@@ -1,0 +1,6 @@
+# Top-level key must match the ROS 2 node name.
+target_node:
+  ros__parameters:
+    # Positive frequency (Hz) used to compute timer period as 1.0 / publish_rate_hz.
+    publish_rate_hz: 2.0
+    example_param: 1.0
