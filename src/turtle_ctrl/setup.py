@@ -25,6 +25,8 @@ setup(
     entry_points={
         'console_scripts': [
             'go_to_goal = turtle_ctrl.go_to_goal:main',
+            'plant_lag = turtle_ctrl.plant_lag:main',
+            'trial_logger = turtle_ctrl.trial_logger:main',
         ],
     },
 )
