@@ -8,9 +8,10 @@ import subprocess
 import sys
 import time
 
+from analyze_trials import compute_metrics, load_trial
+
 import matplotlib.pyplot as plt
 
-from analyze_trials import compute_metrics, load_trial
 
 GOAL_X, GOAL_Y = 8.0, 8.0
 SWEEP_DIR = 'trials_sweep'

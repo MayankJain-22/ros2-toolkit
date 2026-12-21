@@ -1,15 +1,15 @@
-import math
-
 from geometry_msgs.msg import Twist
 from rcl_interfaces.msg import SetParametersResult
 import rclpy
 from rclpy.node import Node
-from turtle_ctrl.pid import PID
+
+from turtle_ctrl.goto_controller import GoToController
+
 from turtlesim.msg import Pose
 
 
 class GoToGoalNode(Node):
-    """Go-to-goal controller using a PID heading loop and clamped velocities."""
+    """Thin ROS 2 wrapper around GoToController."""
 
     def __init__(self):
         super().__init__('go_to_goal')
@@ -19,17 +19,18 @@ class GoToGoalNode(Node):
         self.declare_parameter('k_lin', 1.5)
         self.declare_parameter('kp_ang', 6.0)
         self.declare_parameter('ki_ang', 0.0)
-        self.declare_parameter('kd_ang', 0.2)
+        self.declare_parameter('kd_ang', 1.0)
         self.declare_parameter('v_max', 2.0)
         self.declare_parameter('w_max', 4.0)
         self.declare_parameter('tolerance', 0.1)
 
-        self.ang_pid = PID(
-            kp=self.get_parameter('kp_ang').value,
-            ki=self.get_parameter('ki_ang').value,
-            kd=self.get_parameter('kd_ang').value,
-            out_min=-self.get_parameter('w_max').value,
-            out_max=self.get_parameter('w_max').value,
+        self.ctrl = GoToController(
+            k_lin=self.get_parameter('k_lin').value,
+            v_max=self.get_parameter('v_max').value,
+            w_max=self.get_parameter('w_max').value,
+            kp_ang=self.get_parameter('kp_ang').value,
+            ki_ang=self.get_parameter('ki_ang').value,
+            kd_ang=self.get_parameter('kd_ang').value,
             integral_limit=1.0,
         )
 
@@ -49,17 +50,22 @@ class GoToGoalNode(Node):
         for param in params:
             if param.name in ('goal_x', 'goal_y'):
                 self.reached = False
-                self.ang_pid.reset()
+                self.ctrl.reset()
                 self.last_time = None
+            elif param.name == 'k_lin':
+                self.ctrl.k_lin = param.value
+            elif param.name == 'v_max':
+                self.ctrl.v_max = param.value
             elif param.name == 'kp_ang':
-                self.ang_pid.kp = param.value
+                self.ctrl.ang_pid.kp = param.value
             elif param.name == 'ki_ang':
-                self.ang_pid.ki = param.value
+                self.ctrl.ang_pid.ki = param.value
             elif param.name == 'kd_ang':
-                self.ang_pid.kd = param.value
+                self.ctrl.ang_pid.kd = param.value
             elif param.name == 'w_max':
-                self.ang_pid.out_min = -param.value
-                self.ang_pid.out_max = param.value
+                self.ctrl.w_max = param.value
+                self.ctrl.ang_pid.out_min = -param.value
+                self.ctrl.ang_pid.out_max = param.value
         return SetParametersResult(successful=True)
 
     def pose_callback(self, msg: Pose):
@@ -79,31 +85,25 @@ class GoToGoalNode(Node):
 
         goal_x = self.get_parameter('goal_x').value
         goal_y = self.get_parameter('goal_y').value
-        k_lin = self.get_parameter('k_lin').value
-        v_max = self.get_parameter('v_max').value
         tol = self.get_parameter('tolerance').value
 
-        dx = goal_x - self.pose.x
-        dy = goal_y - self.pose.y
-        dist_err = math.hypot(dx, dy)
+        v, w, dist_err = self.ctrl.compute(
+            self.pose.x, self.pose.y, self.pose.theta, goal_x, goal_y, dt
+        )
 
         if dist_err < tol:
             self.cmd_pub.publish(Twist())
             self.reached = True
-            self.ang_pid.reset()
+            self.ctrl.reset()
             self.get_logger().info(
                 f'Goal ({goal_x:.2f}, {goal_y:.2f}) reached '
                 f'(final error: {dist_err:.3f})'
             )
             return
 
-        desired_theta = math.atan2(dy, dx)
-        heading_err = desired_theta - self.pose.theta
-        heading_err = math.atan2(math.sin(heading_err), math.cos(heading_err))
-
         cmd = Twist()
-        cmd.linear.x = min(k_lin * dist_err, v_max) * max(0.0, math.cos(heading_err))
-        cmd.angular.z = self.ang_pid.update(heading_err, dt)
+        cmd.linear.x = v
+        cmd.angular.z = w
         self.cmd_pub.publish(cmd)
 
 

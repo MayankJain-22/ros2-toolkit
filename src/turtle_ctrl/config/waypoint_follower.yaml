@@ -1,0 +1,12 @@
+waypoint_follower:
+  ros__parameters:
+    waypoints: [8.0, 2.0, 8.0, 8.0, 2.0, 8.0, 2.0, 2.0]
+    switch_radius: 0.5
+    tolerance: 0.1
+    laps: 2
+    k_lin: 1.5
+    v_max: 2.0
+    w_max: 4.0
+    kp_ang: 6.0
+    ki_ang: 0.0
+    kd_ang: 1.0

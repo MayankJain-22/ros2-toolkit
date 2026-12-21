@@ -184,8 +184,12 @@ def main():
         cols = min(5, n)
         rows_n = math.ceil(n / cols)
 
-        fig_xy, axes_xy = plt.subplots(rows_n, cols, figsize=(3.2 * cols, 3.2 * rows_n), squeeze=False)
-        fig_h, axes_h = plt.subplots(rows_n, cols, figsize=(3.2 * cols, 2.8 * rows_n), squeeze=False)
+        fig_xy, axes_xy = plt.subplots(
+            rows_n, cols, figsize=(3.2 * cols, 3.2 * rows_n), squeeze=False
+            )
+        fig_h, axes_h = plt.subplots(
+            rows_n, cols, figsize=(3.2 * cols, 2.8 * rows_n), squeeze=False
+            )
 
         for idx, pose_id in enumerate(poses):
             r, c = divmod(idx, cols)
