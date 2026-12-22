@@ -1,0 +1,8 @@
+pure_pursuit_node:
+  ros__parameters:
+    path_type: 'square'
+    laps: 2
+    lookahead: 1.2
+    v_cmd: 2.0
+    w_max: 4.0
+    tolerance: 0.1

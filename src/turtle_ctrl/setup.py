@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'go_to_goal = turtle_ctrl.go_to_goal:main',
             'plant_lag = turtle_ctrl.plant_lag:main',
+            'pure_pursuit_node = turtle_ctrl.pure_pursuit_node:main',
             'trial_logger = turtle_ctrl.trial_logger:main',
             'waypoint_follower = turtle_ctrl.waypoint_follower:main',
         ],
