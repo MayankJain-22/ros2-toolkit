@@ -140,17 +140,17 @@ The custom `plant_lag` node introduces a first-order actuator model with a time 
 
 The first-order update is:
 
-\[
+$$
 v_{\text{actual}} \mathrel{+}=
 (v_{\text{cmd}}-v_{\text{actual}})\frac{dt}{\tau}
-\]
+$$
 
 The same form is applied to angular velocity:
 
-\[
+$$
 \omega_{\text{actual}} \mathrel{+}=
 (\omega_{\text{cmd}}-\omega_{\text{actual}})\frac{dt}{\tau}
-\]
+$$
 
 Here, `tau` is the actuator time constant. A larger time constant means a slower response.
 
@@ -222,9 +222,9 @@ It calculates:
 
 The controller returns:
 
-\[
+$$
 (v,\ \omega,\ d_{\text{err}})
-\]
+$$
 
 The distance error is returned so that the caller can decide whether the target has been reached.
 
@@ -232,17 +232,17 @@ The distance error is returned so that the caller can decide whether the target 
 
 The angular controller uses:
 
-\[
+$$
 u(t)=K_p e(t)+K_i\int e(t)\,dt+K_d\frac{de(t)}{dt}
-\]
+$$
 
 Where:
 
-- \(e(t)\): heading error.
-- \(K_p\): proportional gain.
-- \(K_i\): integral gain.
-- \(K_d\): derivative gain.
-- \(u(t)\): angular velocity command before output limiting.
+- $e(t)$: heading error.
+- $K_p$: proportional gain.
+- $K_i$: integral gain.
+- $K_d$: derivative gain.
+- $u(t)$: angular velocity command before output limiting.
 
 ### Selected gains
 
@@ -279,9 +279,9 @@ A separate 20-trial benchmark is presented in Section 7. These figures come from
 
 `kd = 1.0` was the largest value tested in the sweep:
 
-\[
+$$
 K_d \in \{0.0,\ 0.2,\ 0.5,\ 1.0\}
-\]
+$$
 
 It was not proven to be the globally optimal value.
 
@@ -307,17 +307,17 @@ Therefore, the integral term was disabled.
 
 The controller scales linear velocity using:
 
-\[
+$$
 v = v_{\text{cmd}}\max(0,\cos(e_\theta))
-\]
+$$
 
-where \(e_\theta\) is the heading error.
+where $e_\theta$ is the heading error.
 
 Why is this needed?
 
 - If the robot faces toward the target, linear speed remains high.
 - As heading error increases, linear speed decreases.
-- At an error of \(90^\circ\), linear speed becomes zero.
+- At an error of $90^\circ$, linear speed becomes zero.
 - If the robot faces away from the target, it turns instead of driving farther away.
 
 This prevents wide arcs and unnecessary path deviation during large turns.
@@ -342,9 +342,9 @@ It can follow multiple legs and multiple laps of a path.
 
 `GoToController.compute()` returns:
 
-\[
+$$
 (v,\ \omega,\ d_{\text{err}})
-\]
+$$
 
 It does not decide by itself when to advance the waypoint.
 
@@ -424,7 +424,7 @@ The controller calculates the curvature of a circular arc that starts tangent to
 
 It then converts curvature into angular velocity.
 
-The look-ahead distance \(L\) strongly affects the controller:
+The look-ahead distance $L$ strongly affects the controller:
 
 - Small look-ahead: tighter tracking but potentially more oscillation.
 - Large look-ahead: smoother tracking but more corner cutting.
@@ -433,83 +433,83 @@ The look-ahead distance \(L\) strongly affects the controller:
 
 Let:
 
-- Robot position be \((x,y)\).
-- Robot heading be \(\theta\).
-- Look-ahead point be \((x_g,y_g)\).
+- Robot position be $(x,y)$.
+- Robot heading be $\theta$.
+- Look-ahead point be $(x_g,y_g)$.
 
 First calculate the world-frame displacement:
 
-\[
+$$
 dx=x_g-x,\qquad dy=y_g-y
-\]
+$$
 
-Transform it into the robot frame, where \(+x_r\) points forward and \(+y_r\) points left:
+Transform it into the robot frame, where $+x_r$ points forward and $+y_r$ points left:
 
-\[
+$$
 x_r=\cos\theta\cdot dx+\sin\theta\cdot dy
-\]
+$$
 
-\[
+$$
 y_r=-\sin\theta\cdot dx+\cos\theta\cdot dy
-\]
+$$
 
 The actual Euclidean distance to the selected look-ahead point is:
 
-\[
+$$
 L_d=\sqrt{x_r^2+y_r^2}
-\]
+$$
 
 ## 6.3 Curvature Derivation
 
-A circular arc begins at the robot's position \((0,0)\), tangent to the robot's forward axis \(+x_r\), and passes through the look-ahead point \((x_r,y_r)\).
+A circular arc begins at the robot's position $(0,0)$, tangent to the robot's forward axis $+x_r$, and passes through the look-ahead point $(x_r,y_r)$.
 
-Let the circle center be \((0,R)\). The point must satisfy:
+Let the circle center be $(0,R)$. The point must satisfy:
 
-\[
+$$
 x_r^2+(y_r-R)^2=R^2
-\]
+$$
 
 Expanding:
 
-\[
+$$
 x_r^2+y_r^2-2Ry_r+R^2=R^2
-\]
+$$
 
 Therefore:
 
-\[
+$$
 R=\frac{x_r^2+y_r^2}{2y_r}
 =\frac{L_d^2}{2y_r}
-\]
+$$
 
 Curvature is the reciprocal of radius:
 
-\[
+$$
 \kappa=\frac{1}{R}
 =\frac{2y_r}{L_d^2}
-\]
+$$
 
 Angular velocity is linear velocity multiplied by curvature:
 
-\[
+$$
 \boxed{\omega=v\kappa=\frac{2vy_r}{L_d^2}}
-\]
+$$
 
 ### Sign check
 
-- If the look-ahead point is to the left, \(y_r>0\), so \(\omega>0\): counter-clockwise turn.
-- If the point is straight ahead, \(y_r=0\), so \(\omega=0\).
+- If the look-ahead point is to the left, $y_r>0$, so $\omega>0$: counter-clockwise turn.
+- If the point is straight ahead, $y_r=0$, so $\omega=0$.
 - A point to the right gives negative angular velocity and a clockwise turn.
 
-### Why use actual \(L_d\) instead of nominal look-ahead \(L\)?
+### Why use actual $L_d$ instead of nominal look-ahead $L$?
 
-The nominal \(L\) is the configured look-ahead distance. The selected discrete point may be at a different actual distance when the robot is off the path.
+The nominal $L$ is the configured look-ahead distance. The selected discrete point may be at a different actual distance when the robot is off the path.
 
 Using:
 
-\[
+$$
 L_d=\sqrt{x_r^2+y_r^2}
-\]
+$$
 
 ensures the calculated circle passes through the actual selected look-ahead point.
 
@@ -517,31 +517,31 @@ ensures the calculated circle passes through the actual selected look-ahead poin
 
 Near the end of the path, the look-ahead point can approach the robot. Since:
 
-\[
+$$
 \omega=\frac{2vy_r}{L_d^2}
-\]
+$$
 
-a very small \(L_d\) can produce an excessively large angular command.
+a very small $L_d$ can produce an excessively large angular command.
 
-To prevent this, linear speed is tapered within \(L\) of the goal:
+To prevent this, linear speed is tapered within $L$ of the goal:
 
-\[
+$$
 v=\min(v_{\text{cmd}},k_{\text{end}}L_d)
-\]
+$$
 
 Substituting into the angular velocity equation:
 
-\[
+$$
 \omega=\frac{2k_{\text{end}}L_dy_r}{L_d^2}
-\]
+$$
 
-Since \(y_r=L_d\sin\alpha\):
+Since $y_r=L_d\sin\alpha$:
 
-\[
+$$
 \boxed{\omega=2k_{\text{end}}\sin\alpha}
-\]
+$$
 
-This keeps angular velocity bounded as \(L_d\rightarrow0\).
+This keeps angular velocity bounded as $L_d\rightarrow0$.
 
 ## 6.5 Monotonic Progress Search
 
@@ -567,14 +567,14 @@ The forward progress window makes path progression more stable and predictable.
 
 The benchmark compares:
 
-- `p_only`: \(k_p=6,\ k_d=0\)
-- `tuned`: \(k_p=6,\ k_d=1\)
+- `p_only`: $k_p=6,\ k_d=0$
+- `tuned`: $k_p=6,\ k_d=1$
 
 The timing origin was corrected to the first motion tick, where:
 
-\[
+$$
 |v|>0.05 \quad \text{or} \quad |\omega|>0.05
-\]
+$$
 
 This removes approximately one second of ROS node startup delay from settling-time measurements.
 
@@ -620,9 +620,9 @@ Main conclusions:
 The look-ahead distance was tested on:
 
 - A two-lap sharp square.
-- A one-lap circle with radius \(r=3\text{ m}\).
+- A one-lap circle with radius $r=3\text{ m}$.
 
-| Look-ahead \(L\) | Square 2-Lap Time | Square Mean / Max CTE | Circle 1-Lap Time | Circle Mean / Max CTE |
+| Look-ahead $L$ | Square 2-Lap Time | Square Mean / Max CTE | Circle 1-Lap Time | Circle Mean / Max CTE |
 |---:|---:|---:|---:|---:|
 | `0.3 m` | `DNF` | `1.275 / 3.089 m`* | `11.07 s` | `0.605 / 2.094 m` |
 | `0.6 m` | `44.18 s` | `0.841 / 3.089 m`* | **`9.71 s`** | **`0.003 / 0.009 m`** |
@@ -635,21 +635,21 @@ The look-ahead distance was tested on:
 
 At maximum linear speed:
 
-\[
+$$
 v=2.0\text{ m/s}
-\]
+$$
 
 With actuator time constant:
 
-\[
+$$
 \tau=0.3\text{ s}
-\]
+$$
 
 The approximate lag travel distance is:
 
-\[
+$$
 v\tau=2.0\times0.3=0.6\text{ m}
-\]
+$$
 
 On the sharp square, look-ahead distances at or below `0.6 m` lost phase margin around the 90-degree step corners and produced loops.
 
@@ -668,9 +668,9 @@ The circle is different because its curvature is smooth and constant. At `L = 0.
 
 The rounded square used a corner radius of:
 
-\[
+$$
 corner\_r=1.2\text{ m}
-\]
+$$
 
 | Path and Controller | 2-Lap Time | Average Lap Time | Mean CTE | Max CTE |
 |---|---:|---:|---:|---:|
@@ -695,7 +695,7 @@ This is because Pure Pursuit naturally cuts sharp corners by following a look-ah
 
 - Pure Pursuit reduced its CTE by approximately 37–43% compared with its sharp-square result.
 - It ran approximately 29% faster than the waypoint follower (`11.42 s` versus `16.06 s` per lap).
-- The waypoint follower's linear-speed law, \(\min(k_{\text{lin}}d,v_{\max})\), throttles speed toward every closely spaced waypoint.
+- The waypoint follower's linear-speed law, $\min(k_{\text{lin}}d,v_{\max})$, throttles speed toward every closely spaced waypoint.
 - Pure Pursuit benefits from the smoother path and avoids the same repeated waypoint-level speed reductions.
 
 ### Different benchmark runs: preserve the context
@@ -720,15 +720,15 @@ The robot drove away from the target in a wide arc before turning back.
 
 Scale linear velocity by:
 
-\[
+$$
 \max(0,\cos(e_\theta))
-\]
+$$
 
 This makes the robot turn in place when:
 
-\[
+$$
 |e_\theta|\geq90^\circ
-\]
+$$
 
 It removed the reported 180-degree path-deviation problem cleanly.
 
@@ -736,27 +736,27 @@ It removed the reported 180-degree path-deviation problem cleanly.
 
 **Problem**
 
-Angles wrap at the \(-\pi\) and \(+\pi\) boundary.
+Angles wrap at the $-\pi$ and $+\pi$ boundary.
 
 For example, heading error may change from:
 
-\[
+$$
 +3.13\rightarrow-3.13\text{ rad}
-\]
+$$
 
-A raw derivative calculation sees a change of approximately \(-6.26\) radians, even though the actual angular change is very small.
+A raw derivative calculation sees a change of approximately $-6.26$ radians, even though the actual angular change is very small.
 
 At `dt = 0.02 s`, the apparent derivative magnitude is approximately:
 
-\[
+$$
 \frac{2\pi}{0.02}\approx314\text{ rad/s}
-\]
+$$
 
 This can cause the angular command to hit its saturation limit.
 
 **Fixes**
 
-- Wrap heading error using `wrap_angle()` into \([-\pi,\pi]\).
+- Wrap heading error using `wrap_angle()` into $[-\pi,\pi]$.
 - Reset the PID when the target changes to remove target-switch derivative kicks.
 - A further improvement is an angle-aware derivative inside the PID implementation (see Section 11).
 
@@ -766,9 +766,9 @@ This can cause the angular command to hit its saturation limit.
 
 The original analysis used the first CSV row as the timing origin:
 
-\[
+$$
 t_0=rows[0]['t']
-\]
+$$
 
 This included approximately one second of ROS startup delay. It introduced up to `0.76 s` of jitter between otherwise identical straight-ahead trials.
 
@@ -776,17 +776,17 @@ This included approximately one second of ROS startup delay. It introduced up to
 
 Start the measured trial at the first motion tick satisfying:
 
-\[
+$$
 |v|>0.05\quad\text{or}\quad|\omega|>0.05
-\]
+$$
 
 A `1.2 s` inter-trial cooldown was also added for `plant_lag`.
 
 After the correction, straight-ahead poses `01–03` matched within one 50 Hz control tick:
 
-\[
+$$
 0.02\text{ s}
-\]
+$$
 
 ## 8.4 Failure 4: Lag-Induced Instability Was Missed by Unit Tests
 
@@ -794,9 +794,9 @@ After the correction, straight-ahead poses `01–03` matched within one 50 Hz co
 
 The original no-lag closed-loop test, `test_closed_loop_circle_and_square`, passed at:
 
-\[
+$$
 L=0.6\text{ m}
-\]
+$$
 
 However, the actual `turtlesim` plus `plant_lag` experiment produced wild corner loops at the same look-ahead distance, with maximum CTE reported as `3.089 m`.
 
@@ -806,24 +806,24 @@ The unit test was too idealized because it did not model actuator lag.
 
 First-order actuator lag was added to `_sim_unicycle` in `test_pure_pursuit.py`:
 
-\[
+$$
 v_{\text{actual}} \mathrel{+}=
 (v-v_{\text{actual}})\frac{dt}{\tau}
-\]
+$$
 
 The same update was applied to angular velocity.
 
 A regression test was added to assert that:
 
-\[
+$$
 L=1.0\text{ m}
-\]
+$$
 
 completes the two-lap square under:
 
-\[
+$$
 \tau=0.3\text{ s}
-\]
+$$
 
 This makes the test better reflect the simulated plant behavior.
 
@@ -833,23 +833,23 @@ This makes the test better reflect the simulated plant behavior.
 
 The `square_L0.3` DNF and `square_L0.6` runs reported the exact same maximum CTE:
 
-\[
+$$
 3.089\text{ m}
-\]
+$$
 
 This was not a genuine controller error limit. It came from the `turtlesim` arena boundary.
 
 The robot's position was clamped at:
 
-\[
+$$
 x\text{ or }y=11.089\text{ m}
-\]
+$$
 
 For a path coordinate of `8.0 m`:
 
-\[
+$$
 11.089-8.0=3.089\text{ m}
-\]
+$$
 
 **Fix**
 
@@ -879,7 +879,7 @@ This section collects the main implementation decisions in one place.
 | Caller-owned arrival check | Allows separate switch-radius and final-goal tolerance behavior. |
 | PID reset on waypoint switch | Prevents derivative kick from a sudden change in target bearing. |
 | One waypoint advance per update | Prevents skipped legs when arrival regions overlap. |
-| Actual look-ahead distance \(L_d\) in curvature | Makes the calculated circle pass through the actual selected point. |
+| Actual look-ahead distance $L_d$ in curvature | Makes the calculated circle pass through the actual selected point. |
 | End-of-path speed tapering | Prevents angular velocity from becoming unbounded as look-ahead distance approaches zero. |
 | Lag-aware closed-loop tests | Prevents idealized tests from missing plant-induced instability. |
 | Motion-based timing origin | Removes ROS startup delay from settling-time comparisons. |
@@ -923,14 +923,14 @@ This demonstrates why controller validation should include both mathematical uni
 
 Replace fixed look-ahead distance with a speed-dependent value:
 
-\[
+$$
 L=\operatorname{clamp}
 (v\cdot t_{\text{la}},L_{\min},L_{\max})
-\]
+$$
 
 This keeps look-ahead distance larger at high speed and smaller at low speed.
 
-The intention is to keep the look-ahead distance above the approximate lag travel distance \(v\tau\) at high speed while tightening tracking at low speed.
+The intention is to keep the look-ahead distance above the approximate lag travel distance $v\tau$ at high speed while tightening tracking at low speed.
 
 ## 11.2 Regulated Linear Speed
 
@@ -950,23 +950,23 @@ Add an optional `angle_mode` flag to `PID`.
 
 Instead of directly calculating:
 
-\[
+$$
 \Delta e=e_k-e_{k-1}
-\]
+$$
 
 calculate:
 
-\[
+$$
 \Delta e=\operatorname{wrap\_angle}(e_k-e_{k-1})
-\]
+$$
 
 This makes the derivative calculation inherently aware of angular wrapping.
 
 An alternative is derivative-on-measurement:
 
-\[
+$$
 -\frac{\Delta\theta}{dt}
-\]
+$$
 
 This can reduce setpoint-induced derivative kicks and avoid relying entirely on external PID resets.
 
@@ -1040,13 +1040,13 @@ It tracks a point ahead of the robot rather than forcing the robot to pass throu
 
 No. On the sharp square, waypoint following with `r = 0.5` had much lower CTE, while Pure Pursuit was faster. On the rounded square, Pure Pursuit was both faster and reasonably accurate. Performance depends on path geometry and the metric being optimized.
 
-## Q14. Why use actual \(L_d\) in the curvature equation?
+## Q14. Why use actual $L_d$ in the curvature equation?
 
-The actual selected point may not be exactly the nominal look-ahead distance away when the robot is off-path. Using \(L_d\) makes the calculated circle pass through the actual selected point.
+The actual selected point may not be exactly the nominal look-ahead distance away when the robot is off-path. Using $L_d$ makes the calculated circle pass through the actual selected point.
 
 ## Q15. Why is linear speed tapered near the end of the path?
 
-As the look-ahead point approaches the robot, the denominator \(L_d^2\) in the angular-velocity equation can become very small. Tapering linear speed keeps angular velocity bounded.
+As the look-ahead point approaches the robot, the denominator $L_d^2$ in the angular-velocity equation can become very small. Tapering linear speed keeps angular velocity bounded.
 
 ## Q16. Why use monotonic progress search?
 
