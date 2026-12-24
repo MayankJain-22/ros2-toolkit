@@ -7,7 +7,7 @@ import subprocess
 import time
 
 GOAL_X, GOAL_Y = 8.0, 8.0
-TRIAL_DIR = 'trials'
+TRIAL_DIR = 'results/p2/trials'
 TRIAL_DURATION_SEC = 10.0
 
 # 10 start poses: (x, y, theta) — poses 09 & 10 nudged 0.02 rad off exact pi

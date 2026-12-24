@@ -38,10 +38,13 @@ colcon test-result --verbose
 
 ```
 src/
-  tk_hello/        P0: minimal rclpy node with a timer and a parameter
-  tk_interfaces/   P1: custom interfaces (Countdown action)
-  node_zoo/        P1: publishers, subscribers, service, action, launch, QoS, rosbag2
-  turtle_ctrl/     P2: PID, go-to-goal, waypoint following, pure pursuit
+  basics/
+    tk_hello/      P0: minimal rclpy node with a timer and a parameter
+    node_zoo/      P1: publishers, subscribers, service, action, launch, QoS, rosbag2
+    turtle_ctrl/   P2: PID, go-to-goal, waypoint following, pure pursuit
+  common/
+    tk_interfaces/ P1: custom interfaces (Countdown action)
+results/           CSVs and plots, grouped by project
 notes/             defense sheets and experiment notes
 templates/         starter files for each node type, launch and parameter files
 setup/             dependency install script
@@ -148,7 +151,6 @@ Gains can be changed live, for example `ros2 param set /go_to_goal kd_ang 1.0`. 
 
 The run scripts do not start turtlesim or `plant_lag`. Start both first (for example in two terminals), with the workspace sourced.
 
-<!-- TODO(verify): fix script paths (repo root, scripts/ or src/turtle_ctrl/scripts/) -->
 
 | Experiment | Run | Analyze |
 |---|---|---|
@@ -158,13 +160,13 @@ The run scripts do not start turtlesim or `plant_lag`. Start both first (for exa
 | Rounded square, pure pursuit vs waypoint follower | `run_rounded_square.py` | (built into the script) |
 
 ```bash
-python3 run_trials.py
-python3 analyze_trials.py trials
+python3 src/basics/turtle_ctrl/scripts/run_trials.py
+python3 src/basics/turtle_ctrl/scripts/analyze_trials.py results/p2/trials
 ```
 
 ### Results
 
-All numbers come from the CSVs in the `trials*` folders. Setup: `v_max` = 2 m/s, `w_max` = 4 rad/s, `plant_lag` with `tau` = 0.3 s. Cross-track error (CTE) is the distance to the nearest segment of the reference path. Each configuration was run once.
+All numbers come from the CSVs in the `results/p2/` folders. Setup: `v_max` = 2 m/s, `w_max` = 4 rad/s, `plant_lag` with `tau` = 0.3 s. Cross-track error (CTE) is the distance to the nearest segment of the reference path. Each configuration was run once.
 
 #### 1. Heading control: P-only vs PD
 

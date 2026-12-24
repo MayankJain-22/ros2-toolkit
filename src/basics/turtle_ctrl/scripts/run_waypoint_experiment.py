@@ -6,7 +6,7 @@ import signal
 import subprocess
 import time
 
-OUT_DIR = 'trials_waypoints'
+OUT_DIR = 'results/p2/waypoints'
 RADII = [0.1, 0.5, 1.0]
 SQUARE = '[8.0, 2.0, 8.0, 8.0, 2.0, 8.0, 2.0, 2.0]'
 

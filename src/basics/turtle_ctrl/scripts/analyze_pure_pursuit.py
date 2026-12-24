@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 from turtle_ctrl.path_utils import cross_track_error, make_circle
 
 
-PP_DIR = 'trials_pure_pursuit'
-WP_DIR = 'trials_waypoints'
+PP_DIR = 'results/p2/pure_pursuit'
+WP_DIR = 'results/p2/waypoints'
 LOOKAHEADS = [0.3, 0.6, 1.0, 1.5]
 SQUARE_POLY = [(2.0, 2.0), (8.0, 2.0), (8.0, 8.0), (2.0, 8.0), (2.0, 2.0)]
 CIRCLE_POLY = make_circle(5.5, 5.5, 3.0, n=120, laps=1)

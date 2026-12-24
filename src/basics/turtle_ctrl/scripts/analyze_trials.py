@@ -143,7 +143,7 @@ def summary_row(label: str, items: list, fn) -> str:
 
 
 def main():
-    trial_dir = sys.argv[1] if len(sys.argv) > 1 else 'trials'
+    trial_dir = sys.argv[1] if len(sys.argv) > 1 else 'results/p2/trials'
     csv_files = sorted(glob.glob(os.path.join(trial_dir, '*.csv')))
     if not csv_files:
         print(f'No CSV files found in {trial_dir}')

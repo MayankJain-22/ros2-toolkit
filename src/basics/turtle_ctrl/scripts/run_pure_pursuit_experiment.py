@@ -7,7 +7,7 @@ import signal
 import subprocess
 import time
 
-OUT_DIR = 'trials_pure_pursuit'
+OUT_DIR = 'results/p2/pure_pursuit'
 LOOKAHEADS = [0.3, 0.6, 1.0, 1.5]
 
 

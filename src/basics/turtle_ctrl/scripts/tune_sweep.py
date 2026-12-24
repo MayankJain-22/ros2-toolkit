@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 
 GOAL_X, GOAL_Y = 8.0, 8.0
-SWEEP_DIR = 'trials_sweep'
+SWEEP_DIR = 'results/p2/sweep'
 DURATION_SEC = 10.0
 
 SWEEP_POSES = {

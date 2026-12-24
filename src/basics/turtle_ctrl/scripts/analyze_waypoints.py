@@ -45,7 +45,7 @@ def analyze_file(path: str):
 
 
 def main():
-    trial_dir = sys.argv[1] if len(sys.argv) > 1 else 'trials_waypoints'
+    trial_dir = sys.argv[1] if len(sys.argv) > 1 else 'results/p2/waypoints'
     csv_files = sorted(glob.glob(os.path.join(trial_dir, '*.csv')))
     if not csv_files:
         print(f'No CSV files found in {trial_dir}')

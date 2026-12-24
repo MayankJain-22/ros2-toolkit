@@ -10,7 +10,7 @@ from analyze_pure_pursuit import analyze_run, fmt_t
 import matplotlib.pyplot as plt
 from turtle_ctrl.path_utils import make_rounded_square
 
-OUT_DIR = 'trials_rounded_square'
+OUT_DIR = 'results/p2/rounded_square'
 CORNER_R = 1.2
 N_ARC = 9  # 10 degrees per corner waypoint
 LAPS = 2
