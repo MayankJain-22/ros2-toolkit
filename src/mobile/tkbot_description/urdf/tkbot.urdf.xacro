@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<robot name="tkbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="inertials.xacro"/>
+  <xacro:include filename="wheel.xacro"/>
+
+  <!-- Materials -->
+  <material name="blue">
+    <color rgba="0.15 0.45 0.85 1.0"/>
+  </material>
+  <material name="dark_grey">
+    <color rgba="0.2 0.2 0.2 1.0"/>
+  </material>
+  <material name="light_grey">
+    <color rgba="0.7 0.7 0.7 1.0"/>
+  </material>
+
+  <!-- Dimensions & masses (m, kg) -->
+  <xacro:property name="chassis_length" value="0.30"/>
+  <xacro:property name="chassis_width"  value="0.20"/>
+  <xacro:property name="chassis_height" value="0.08"/>
+  <xacro:property name="chassis_mass"   value="2.0"/>
+
+  <xacro:property name="wheel_radius"   value="0.05"/>
+  <xacro:property name="wheel_width"    value="0.03"/>
+  <xacro:property name="wheel_mass"     value="0.2"/>
+  <xacro:property name="wheel_y_offset" value="0.115"/>
+
+  <xacro:property name="caster_radius"  value="0.025"/>
+  <xacro:property name="caster_mass"    value="0.1"/>
+  <xacro:property name="caster_x"       value="0.17"/>
+  <xacro:property name="caster_z"       value="${caster_radius - wheel_radius}"/>
+
+  <!-- Root frame on the floor -->
+  <link name="base_footprint"/>
+
+  <!-- Chassis -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0.05 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+
+    <collision>
+      <origin xyz="0.05 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <box size="${chassis_length} ${chassis_width} ${chassis_height}"/>
+      </geometry>
+    </collision>
+
+    <xacro:inertial_box
+      mass="${chassis_mass}"
+      x="${chassis_length}"
+      y="${chassis_width}"
+      z="${chassis_height}">
+      <origin xyz="0.05 0 0.02" rpy="0 0 0"/>
+    </xacro:inertial_box>
+  </link>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Drive wheels -->
+  <xacro:wheel prefix="left"  y_pos="${wheel_y_offset}"/>
+  <xacro:wheel prefix="right" y_pos="${-wheel_y_offset}"/>
+
+  <!-- Caster -->
+  <link name="caster_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+      <material name="light_grey"/>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="${caster_radius}"/>
+      </geometry>
+    </collision>
+
+    <xacro:inertial_sphere mass="${caster_mass}" r="${caster_radius}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:inertial_sphere>
+  </link>
+
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${caster_x} 0 ${caster_z}" rpy="0 0 0"/>
+  </joint>
+
+</robot>
