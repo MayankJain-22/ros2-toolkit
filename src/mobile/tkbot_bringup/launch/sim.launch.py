@@ -17,6 +17,7 @@ def generate_launch_description():
 
     urdf_file = os.path.join(desc_pkg, 'urdf', 'tkbot.urdf.xacro')
     world_file = os.path.join(bringup_pkg, 'worlds', 'room.sdf')
+    bridge_config = os.path.join(bringup_pkg, 'config', 'bridge.yaml')
 
     robot_description = ParameterValue(
         Command(['xacro ', urdf_file]),
@@ -30,10 +31,10 @@ def generate_launch_description():
         launch_arguments={'gz_args': f'-r {world_file}'}.items(),
     )
 
-    clock_bridge = Node(
+    gz_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        parameters=[{'config_file': bridge_config}],
         output='screen',
     )
 
@@ -90,7 +91,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         gazebo,
-        clock_bridge,
+        gz_bridge,
         robot_state_publisher,
         spawn_robot,
         load_jsb_after_spawn,
