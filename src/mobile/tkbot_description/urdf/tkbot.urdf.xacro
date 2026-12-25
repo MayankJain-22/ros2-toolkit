@@ -4,6 +4,7 @@
   <xacro:include filename="inertials.xacro"/>
   <xacro:include filename="wheel.xacro"/>
   <xacro:include filename="sensors.xacro"/>
+  <xacro:include filename="ros2_control.xacro"/>
 
   <!-- Materials -->
   <material name="blue">
