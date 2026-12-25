@@ -3,6 +3,7 @@
 
   <xacro:include filename="inertials.xacro"/>
   <xacro:include filename="wheel.xacro"/>
+  <xacro:include filename="sensors.xacro"/>
 
   <!-- Materials -->
   <material name="blue">
