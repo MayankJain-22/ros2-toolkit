@@ -99,4 +99,9 @@
     <origin xyz="${caster_x} 0 ${caster_z}" rpy="0 0 0"/>
   </joint>
 
+  <gazebo reference="caster_link">
+    <mu1>0.001</mu1>
+    <mu2>0.001</mu2>
+  </gazebo>
+
 </robot>
