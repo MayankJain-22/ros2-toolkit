@@ -3,7 +3,7 @@
 <package format="3">
   <name>tk_utils</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Shared ROS-free control and geometry utilities (PID, angle wrapping)</description>
   <maintainer email="145186228+MayankJain-22@users.noreply.github.com">mayank</maintainer>
   <license>Apache-2.0</license>
 

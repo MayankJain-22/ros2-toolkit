@@ -12,19 +12,24 @@ Everything here runs in **simulation** (turtlesim with a software plant model, a
 | P1: Node Zoo | `node_zoo`, `tk_interfaces` | done |
 | P2: Turtlesim controllers | `turtle_ctrl` | done |
 | P3: Diff-drive robot | `tkbot_description`, `tkbot_bringup` | done |
-| P4 and later: SLAM, Nav2, arm kinematics, MoveIt 2 | not started | planned |
+| P4: Odometry, EKF & wall follower | `tkbot_odometry`, `tk_utils` | done |
+| P5 and later: Behavior layer, SLAM, Nav2, arm kinematics, MoveIt 2 | not started | planned |
 
 ## Requirements
 
 - Ubuntu 24.04
-- ROS 2 Jazzy (`ros-jazzy-turtlesim` for P2; Gazebo Harmonic + `ros2_control` packages for P3)
+- ROS 2 Jazzy (`ros-jazzy-turtlesim` for P2; Gazebo Harmonic + `ros2_control` packages for P3; `robot_localization` for P4)
 - `colcon` and `pytest` (installed with ROS 2 development tools)
-- `python3-matplotlib` (only for the P2 analysis scripts): `sudo apt install python3-matplotlib`
+- Analysis scripts (P2 & P4): `sudo apt install python3-matplotlib python3-numpy`
 - P3 packages:
   ```bash
   sudo apt install ros-jazzy-xacro ros-jazzy-ros2-control ros-jazzy-ros2-controllers \
     ros-jazzy-gz-ros2-control ros-jazzy-ros-gz ros-jazzy-joint-state-publisher-gui \
     ros-jazzy-teleop-twist-keyboard ros-jazzy-tf2-tools liburdfdom-tools
+  ```
+- P4 packages:
+  ```bash
+  sudo apt install ros-jazzy-robot-localization
   ```
 
 `setup/install_deps.sh` installs system dependencies. Read it before running it.
@@ -32,7 +37,7 @@ Everything here runs in **simulation** (turtlesim with a software plant model, a
 ## Build and test
 
 ```bash
-git clone [https://github.com/MayankJain-22/ros2-toolkit.git](https://github.com/MayankJain-22/ros2-toolkit.git)
+git clone https://github.com/MayankJain-22/ros2-toolkit.git
 cd ros2-toolkit
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
@@ -51,9 +56,11 @@ src/
     turtle_ctrl/        P2: PID, go-to-goal, waypoint following, pure pursuit
   common/
     tk_interfaces/      P1: custom interfaces (Countdown action)
+    tk_utils/           P4: shared ROS-free PID and angle wrapping utilities
   mobile/
     tkbot_description/  P3: URDF/Xacro model, sensor frames, RViz display, URDF tests
     tkbot_bringup/      P3: Gazebo Harmonic world, ros2_control config, bridge, sim launch
+    tkbot_odometry/     P4: wheel odometry, noise injection, EKF fusion, wall follower, bag analysis
 results/                CSVs and plots, grouped by project
 notes/                  defense sheets and experiment notes
 templates/              starter files for each node type, launch and parameter files
@@ -64,7 +71,6 @@ setup/                  dependency install script
 
 ## P1: node_zoo
 
-<!-- TODO(verify): confirm node, topic and service names against the code before publishing -->
 
 A set of small nodes that exercise the core ROS 2 communication patterns:
 
@@ -155,7 +161,7 @@ Gains can be changed live, for example `ros2 param set /go_to_goal kd_ang 1.0`. 
 | `go_to_goal` | `goal_x` 8.0, `goal_y` 8.0, `k_lin` 1.5, `kp_ang` 6.0, `ki_ang` 0.0, `kd_ang` 1.0, `v_max` 2.0, `w_max` 4.0, `tolerance` 0.1 |
 | `waypoint_follower` | `waypoints` (flat array `[x0, y0, x1, y1, ...]`, each coordinate in [1, 10]), `switch_radius` 0.5, `tolerance` 0.1, `laps` 2 (0 means loop forever), plus the gains and limits above |
 | `pure_pursuit_node` | `path_type` (`square`, `circle`, `rounded_square` or `custom`), `laps` 2, `path` (flat array for `custom`), `lookahead` 0.6 (the YAML uses 1.2), `v_cmd` 2.0, `w_max` 4.0, `tolerance` 0.1 |
-| `plant_lag` | `tau` 0.3 s, plus acceleration limits <!-- TODO(verify): list the plant_lag parameter names and defaults --> |
+| `plant_lag` | `tau` 0.3 s, `a_max` 4.0, `alpha_max` 8.0, `watchdog_timeout` 0.5 |
 
 ### Reproduce the experiments
 
@@ -328,7 +334,7 @@ colcon test-result --test-result-base build/tkbot_description --all
 
 ### Findings & known limitations
 
-- **Wrapped angles hide full turns:** An initial 360° spin appeared close to 0° after wrapping; switching to a ~90° turn isolated the `12.0%` under-estimate cleanly and confirmed the `0.20 m` effective track width.
+- **Wrapped angles hide full turns:** An initial 360° spin appeared close to 0° after wrapping; switching to a ~90° turn isolated the `12.0%` under-estimate cleanly and supported a `0.20 m` effective track width.
 - **Open-loop `odom` still drifts over long loops:** Even after calibrating `wheel_separation`, pure wheel odometry accumulates heading and position drift over repeated turns. Per REP 105, `odom → base_footprint` remains continuous for local control, while IMU fusion (EKF) and `map → odom` (SLAM/AMCL in later projects) correct global drift.
 - **Caster model:** The caster is a fixed low-friction sphere (`mu1 = mu2 = 0.001`) rather than a trailing swivel joint, trading mechanical realism for solver stability.
 
@@ -336,11 +342,106 @@ See `notes/p3_defense_sheet.md` for full design trade-offs, derivations and test
 
 ---
 
+## P4: tkbot_odometry
+
+Custom midpoint-integrated wheel odometry, deterministic sensor noise injection, `robot_localization` EKF sensor fusion, and a reactive lidar wall follower for `tkbot`, benchmarked against Gazebo ground truth across three repeatable autonomous runs.
+
+### Architecture
+
+Core math (`DiffDriveOdometry`, `WheelNoiseModel`, `ImuNoiseModel`, `sector_min_range`) lives in ROS-free Python modules under `tkbot_odometry/`, reusing `PID` and `wrap_angle` from `tk_utils` so every algorithm is unit-tested independently of `rclpy`. `diff_drive_controller` sets `enable_odom_tf: false` and `wheel_odom` publishes no TF, leaving `ekf_filter_node` as the single broadcaster of `odom → base_footprint` at 50 Hz.
+
+```
+/joint_states ──► sensor_noise ──► /joint_states/noisy ──► wheel_odom ──► /wheel/odom (no TF) ──┐
+                  (seeded RNGs)                                                                  ├──► ekf_filter_node ──► /odometry/filtered
+/imu          ──► sensor_noise ──► /imu/noisy ───────────────────────────────────────────────────┘    (50 Hz, 2D mode)     + TF: odom -> base_footprint
+
+/scan         ──► wall_follower (3-state FSM + PID + 0.5 s watchdog) ──► /diff_drive_controller/cmd_vel
+/ground_truth ──► (Gazebo OdometryPublisher — offline bag scoring only, never fused)
+```
+
+| Module / Executable | Purpose |
+|---|---|
+| `diff_drive_odom.py` / `wheel_odom` | Midpoint (RK2) differential-drive odometry from named `/joint_states` (`r = 0.05 m`, `b = 0.20 m`) |
+| `noise_models.py` / `sensor_noise` | Independent seeded wheel scale/Gaussian noise (`1.015` / `0.985`, `σ = 0.002 rad`) and IMU gyro bias/noise (`+0.002 rad/s`, `σ = 0.005 rad/s`) |
+| `config/ekf.yaml` + `odometry.launch.py` | 50 Hz 2D EKF fusing `/wheel/odom` (`vx`, `vy = 0`) and `/imu/noisy` (`vyaw`) |
+| `scan_utils.py` / `wall_follower` | 3-state right-wall follower (`FIND_WALL`, `FOLLOW_WALL`, `TURN_LEFT`) using `tk_utils.PID` and a scan watchdog |
+| `scripts/analyze_bags.py` | Offline rosbag2 evaluator aligning trajectories at `t0`, computing unwrapped yaw/position drift, and generating plots and CSV/Markdown tables |
+
+### Run
+
+Start Gazebo in Terminal 1, the odometry + EKF stack in Terminal 2, and the wall follower in Terminal 3:
+
+```bash
+# Terminal 1: Gazebo simulation
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  ros2 launch tkbot_bringup sim.launch.py
+
+# Terminal 2: sensor_noise + wheel_odom + robot_localization EKF
+ros2 launch tkbot_odometry odometry.launch.py seed:=42
+
+# Terminal 3: autonomous lidar wall follower
+ros2 run tkbot_odometry wall_follower --ros-args -p use_sim_time:=true
+```
+
+To record and evaluate a drift benchmark bag:
+
+```bash
+ros2 bag record --use-sim-time -o bags/p4_run1 \
+  /ground_truth /wheel/odom /odometry/filtered /imu/noisy /scan
+
+python3 src/mobile/tkbot_odometry/scripts/analyze_bags.py \
+  bags/p4_run1 bags/p4_run2 bags/p4_run3
+```
+
+Run the unit tests and linters (12 unit tests across `test_diff_drive_odom`, `test_noise_models`, and `test_scan_utils` plus `flake8`/`pep257`):
+
+```bash
+colcon test --packages-select tk_utils tkbot_odometry
+colcon test-result --test-result-base build/tkbot_odometry --verbose
+```
+
+### Results
+
+Three independent ~136 s autonomous wall-following laps (`29.40 m` mean path length, seeds `42`, `43`, `44`) were recorded in Gazebo and scored against `/ground_truth`. `wall_follower` was also verified collision-free for 5.5 minutes (~3 full laps / 11 consecutive corners).
+
+| Run | Estimator | Distance (m) | Final Pos Err (m) | Final Yaw Err (deg) | Pos RMSE (m) | Error / m (m/m) |
+|---|---|---:|---:|---:|---:|---:|
+| `p4_run1` (seed 42) | `wheel_only` | 29.39 | 16.454 | 244.38 | 11.375 | 0.5598 |
+| `p4_run1` (seed 42) | `ekf` | 29.39 | 0.799 | 16.30 | 0.643 | 0.0272 |
+| `p4_run2` (seed 43) | `wheel_only` | 29.38 | 16.962 | 250.54 | 11.704 | 0.5774 |
+| `p4_run2` (seed 43) | `ekf` | 29.38 | 0.806 | 15.98 | 0.639 | 0.0274 |
+| `p4_run3` (seed 44) | `wheel_only` | 29.43 | 16.400 | 249.83 | 11.555 | 0.5572 |
+| `p4_run3` (seed 44) | `ekf` | 29.43 | 0.788 | 16.05 | 0.647 | 0.0268 |
+| **Mean** | **`wheel_only`** | **29.40** | **16.605** | **248.25** | **11.545** | **0.5648** |
+| **Mean** | **`ekf`** | **29.40** | **0.798** | **16.11** | **0.643** | **0.0271** |
+
+- **Final position error:** reduced by **20.8x (95.2%)** (`16.605 m` → `0.798 m`).
+- **Position RMSE:** reduced by **18.0x (94.4%)** (`11.545 m` → `0.643 m`).
+- **Unwrapped yaw error:** reduced by **15.4x (93.5%)** (`248.25°` → `16.11°`).
+
+#### Aligned Trajectories (Ground Truth vs. Wheel-Only vs. EKF)
+
+![P4 Aligned Trajectories](results/p4/p4_trajectories.png)
+
+#### Position Error Over Time
+
+![P4 Position Error vs Time](results/p4/p4_position_error.png)
+
+### Findings & known limitations
+
+- **Gain depends on the injected noise regime:** The ~20.8x position improvement is specific to the configured `±1.5%` wheel scale mismatch vs. `+0.002 rad/s` IMU gyro bias. Because the EKF takes yaw rate solely from `/imu/noisy` (ignoring wheel-derived yaw), it rejects the wheel scale error directly; the three seeds (`42`, `43`, `44`) varied only the stochastic Gaussian jitter while keeping the deterministic scale error and gyro bias fixed.
+- **Unbounded residual drift from unmodeled gyro bias:** `robot_localization`'s 15-state EKF does not estimate gyro bias. Over ~136 s, `+0.002 rad/s` integrates to `~15.6°` (closely matching the observed `16.11°` mean yaw error) and visibly rotates the blue EKF square relative to ground truth. Removing this requires global loop closure or localization (SLAM in P6 and AMCL in P7).
+- **Planar, no-slip assumption:** `two_d_mode: true` and tight `vy` covariance break on slopes or heavy lateral wheel slip.
+- **Reactive wall follower:** Tracks convex room perimeters reliably but has no global map or recovery for narrow dead-ends.
+
+See `notes/p4_defense_sheet.md` and `results/p4/drift_report.md` for full derivations, failure modes and metrics.
+
+---
+
 ## Roadmap
 
-Planned next: a behavior layer, SLAM Toolbox and AMCL, Nav2, then arm kinematics, `ros2_control` for an arm, MoveIt 2, and a pick-and-place project.
+Planned next: a behavior layer (P5), SLAM Toolbox (P6), AMCL (P7) and Nav2 (P8), then arm kinematics, `ros2_control` for an arm, MoveIt 2, and a pick-and-place project.
 
 ## License
 
 See `LICENSE`.
-

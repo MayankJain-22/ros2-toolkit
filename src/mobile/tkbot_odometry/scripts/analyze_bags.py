@@ -94,7 +94,7 @@ def compute_metrics(
     gt: np.ndarray,
     est: np.ndarray,
 ) -> Tuple[dict, np.ndarray, np.ndarray]:
-    """Interpolate est onto gt timestamps and compute drift metrics."""
+    """Interpolate est onto gt timestamps and compute unwrapped drift metrics."""
     t_start = max(gt[0, 0], est[0, 0])
     t_end = min(gt[-1, 0], est[-1, 0])
     mask = (gt[:, 0] >= t_start) & (gt[:, 0] <= t_end)
@@ -105,12 +105,10 @@ def compute_metrics(
 
     est_x = np.interp(t_ref, est_aligned[:, 0], est_aligned[:, 1])
     est_y = np.interp(t_ref, est_aligned[:, 0], est_aligned[:, 2])
-    est_yaw = wrap_angle(
-        np.interp(t_ref, est_aligned[:, 0], np.unwrap(est_aligned[:, 3]))
-    )
+    est_yaw = np.interp(t_ref, est_aligned[:, 0], np.unwrap(est_aligned[:, 3]))
 
     pos_err = np.hypot(est_x - gt_win[:, 1], est_y - gt_win[:, 2])
-    yaw_err = np.abs(wrap_angle(est_yaw - gt_win[:, 3]))
+    yaw_err = np.abs(est_yaw - np.unwrap(gt_win[:, 3]))
 
     path_len = float(np.sum(np.hypot(np.diff(gt_win[:, 1]), np.diff(gt_win[:, 2]))))
     final_pos = float(pos_err[-1])
@@ -138,8 +136,12 @@ def main() -> None:
     os.makedirs(args.out_dir, exist_ok=True)
     n_runs = len(args.bags)
 
-    fig_traj, axes_traj = plt.subplots(1, n_runs, figsize=(5.5 * n_runs, 5.2), squeeze=False)
-    fig_err, axes_err = plt.subplots(1, n_runs, figsize=(5.5 * n_runs, 4.0), squeeze=False)
+    fig_traj, axes_traj = plt.subplots(
+        1, n_runs, figsize=(5.5 * n_runs, 5.2), squeeze=False
+    )
+    fig_err, axes_err = plt.subplots(
+        1, n_runs, figsize=(5.5 * n_runs, 4.0), squeeze=False
+    )
 
     rows = []
     for idx, bag_path in enumerate(args.bags):
@@ -206,10 +208,14 @@ def main() -> None:
         writer.writerows(rows)
 
     # Build Markdown table with per-source means
+    header = (
+        '| Run | Estimator | Distance (m) | Final Pos Err (m) '
+        '| Final Yaw Err (deg) | Pos RMSE (m) | Error / m (m/m) |'
+    )
     lines = [
         '# P4 Drift Report: Wheel-Only vs. EKF',
         '',
-        '| Run | Estimator | Distance (m) | Final Pos Err (m) | Final Yaw Err (deg) | Pos RMSE (m) | Error / m (m/m) |',
+        header,
         '|---|---|---:|---:|---:|---:|---:|',
     ]
     for r in rows:

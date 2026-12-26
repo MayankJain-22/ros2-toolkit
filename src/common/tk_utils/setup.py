@@ -15,7 +15,7 @@ setup(
     zip_safe=True,
     maintainer='mayank',
     maintainer_email='145186228+MayankJain-22@users.noreply.github.com',
-    description='TODO: Package description',
+    description='Shared ROS-free control and geometry utilities (PID, angle wrapping)',
     license='TODO: License declaration',
     extras_require={
         'test': [
