@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'wheel_odom = tkbot_odometry.wheel_odom:main',
             'sensor_noise = tkbot_odometry.sensor_noise:main',
+            'wall_follower = tkbot_odometry.wall_follower:main',
         ],
     },
 )
