@@ -15,6 +15,7 @@
 """Unit tests for DiffDriveOdometry."""
 
 import math
+
 import pytest
 
 from tkbot_odometry.diff_drive_odom import DiffDriveOdometry

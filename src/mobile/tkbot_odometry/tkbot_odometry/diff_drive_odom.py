@@ -56,7 +56,8 @@ class DiffDriveOdometry:
         right_pos: float,
         dt: float,
     ) -> Tuple[float, float, float, float, float]:
-        """Update pose from absolute wheel angles (rad) and time step dt (s).
+        """
+        Update pose from absolute wheel angles (rad) and time step dt (s).
 
         Returns (x, y, theta, v, w).
         """
