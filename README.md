@@ -2,7 +2,7 @@
 
 A ROS 2 Jazzy workspace where I build robotics fundamentals from scratch, one project at a time. Each project produces reusable code, automated tests and measured results.
 
-Everything here runs in **simulation** (turtlesim with a software plant model). There is no hardware.
+Everything here runs in **simulation** (turtlesim with a software plant model, and Gazebo Harmonic for mobile robotics). There is no hardware.
 
 ## Status
 
@@ -11,21 +11,28 @@ Everything here runs in **simulation** (turtlesim with a software plant model). 
 | P0: Dev environment | `tk_hello` | done |
 | P1: Node Zoo | `node_zoo`, `tk_interfaces` | done |
 | P2: Turtlesim controllers | `turtle_ctrl` | done |
-| P3 and later: diff-drive robot, SLAM, Nav2, arm kinematics, MoveIt 2 | not started | planned |
+| P3: Diff-drive robot | `tkbot_description`, `tkbot_bringup` | done |
+| P4 and later: SLAM, Nav2, arm kinematics, MoveIt 2 | not started | planned |
 
 ## Requirements
 
 - Ubuntu 24.04
-- ROS 2 Jazzy (`ros-jazzy-turtlesim` is needed for P2)
+- ROS 2 Jazzy (`ros-jazzy-turtlesim` for P2; Gazebo Harmonic + `ros2_control` packages for P3)
 - `colcon` and `pytest` (installed with ROS 2 development tools)
-- `python3-matplotlib` (only for the analysis scripts): `sudo apt install python3-matplotlib`
+- `python3-matplotlib` (only for the P2 analysis scripts): `sudo apt install python3-matplotlib`
+- P3 packages:
+  ```bash
+  sudo apt install ros-jazzy-xacro ros-jazzy-ros2-control ros-jazzy-ros2-controllers \
+    ros-jazzy-gz-ros2-control ros-jazzy-ros-gz ros-jazzy-joint-state-publisher-gui \
+    ros-jazzy-teleop-twist-keyboard ros-jazzy-tf2-tools liburdfdom-tools
+  ```
 
 `setup/install_deps.sh` installs system dependencies. Read it before running it.
 
 ## Build and test
 
 ```bash
-git clone https://github.com/MayankJain-22/ros2-toolkit.git
+git clone [https://github.com/MayankJain-22/ros2-toolkit.git](https://github.com/MayankJain-22/ros2-toolkit.git)
 cd ros2-toolkit
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
@@ -39,15 +46,18 @@ colcon test-result --verbose
 ```
 src/
   basics/
-    tk_hello/      P0: minimal rclpy node with a timer and a parameter
-    node_zoo/      P1: publishers, subscribers, service, action, launch, QoS, rosbag2
-    turtle_ctrl/   P2: PID, go-to-goal, waypoint following, pure pursuit
+    tk_hello/           P0: minimal rclpy node with a timer and a parameter
+    node_zoo/           P1: publishers, subscribers, service, action, launch, QoS, rosbag2
+    turtle_ctrl/        P2: PID, go-to-goal, waypoint following, pure pursuit
   common/
-    tk_interfaces/ P1: custom interfaces (Countdown action)
-results/           CSVs and plots, grouped by project
-notes/             defense sheets and experiment notes
-templates/         starter files for each node type, launch and parameter files
-setup/             dependency install script
+    tk_interfaces/      P1: custom interfaces (Countdown action)
+  mobile/
+    tkbot_description/  P3: URDF/Xacro model, sensor frames, RViz display, URDF tests
+    tkbot_bringup/      P3: Gazebo Harmonic world, ros2_control config, bridge, sim launch
+results/                CSVs and plots, grouped by project
+notes/                  defense sheets and experiment notes
+templates/              starter files for each node type, launch and parameter files
+setup/                  dependency install script
 ```
 
 ---
@@ -244,9 +254,91 @@ The follower is slow on the rounded square mainly because its speed is proportio
 
 ---
 
+## P3: tkbot
+
+A custom two-wheel differential-drive robot built from scratch in Xacro/URDF, driven via `ros2_control` (`diff_drive_controller`), and simulated in Gazebo Harmonic with GPU lidar, IMU and RGB camera bridged to ROS 2. This robot is the shared platform for P4 through P9.
+
+### Architecture
+
+The robot model (`tkbot_description`) is decoupled from simulation bringup (`tkbot_bringup`). `sim.launch.py` passes the controller YAML path into `tkbot.urdf.xacro` via a `controllers_file` xacro argument so the description package has no dependency on bringup.
+
+```
+teleop_twist_keyboard (TwistStamped, manual)
+  → /diff_drive_controller/cmd_vel
+  → diff_drive_controller (100 Hz, gz_ros2_control)
+  → wheel joints (Gazebo Harmonic)
+  → /odom + odom → base_footprint TF
+
+Gazebo sensors (gpu_lidar, imu, camera) + /clock
+  → ros_gz_bridge (config/bridge.yaml)
+  → /scan (10 Hz), /imu (100 Hz), /camera/image_raw (30 Hz), /camera/camera_info
+```
+
+| Package | Contents |
+|---|---|
+| `tkbot_description` | `tkbot.urdf.xacro`, `inertials.xacro`, `wheel.xacro`, `sensors.xacro`, `ros2_control.xacro`, `display.launch.py`, `tkbot.rviz`, `test_urdf.py` |
+| `tkbot_bringup` | `room.sdf` (8 m x 8 m enclosed room with 3 obstacle boxes), `controllers.yaml`, `bridge.yaml`, `sim.launch.py` |
+
+### Run
+
+Inspect the URDF and wheel joints in RViz without Gazebo:
+
+```bash
+ros2 launch tkbot_description display.launch.py
+```
+
+Launch the Gazebo Harmonic simulation (world, `robot_state_publisher`, robot spawn, `ros_gz_bridge`, `joint_state_broadcaster` and `diff_drive_controller`):
+
+```bash
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  ros2 launch tkbot_bringup sim.launch.py
+```
+
+`sim.launch.py` starts neither RViz nor teleop. Start them in separate terminals with `use_sim_time:=true`:
+
+```bash
+# RViz (set Fixed Frame to odom; add LaserScan on /scan and Image on /camera/image_raw)
+rviz2 -d src/mobile/tkbot_description/rviz/tkbot.rviz --ros-args -p use_sim_time:=true
+
+# Teleop (Jazzy diff_drive_controller expects TwistStamped)
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args \
+  -p stamped:=true -p use_sim_time:=true \
+  -r /cmd_vel:=/diff_drive_controller/cmd_vel
+```
+
+Run the automated URDF/inertial tests:
+
+```bash
+colcon test --packages-select tkbot_description
+colcon test-result --test-result-base build/tkbot_description --all
+```
+
+### Results
+
+- **Static stability:** Robot settled onto the floor and remained level and still for 60 s of sim time with zero drift.
+- **1 m straight odometry:** Gazebo `x = 0.99953 m` vs. `/odom` `x = 0.99949 m` (`+0.037 mm`, `0.004%` error; `0.00°` yaw error).
+- **Yaw calibration (quarter-turn test, away from +/-180° wrap):** At the nominal center-to-center `wheel_separation: 0.23 m`, `/odom` under-estimated rotation by `12.0%`. Because the `0.03 m`-wide flat cylindrical wheels make primary contact near their inner edges (`0.23 - 0.03 = 0.20 m`), calibrating `wheel_separation: 0.20 m` reduced yaw error by ~20x:
+
+| Run | `wheel_separation` | Gazebo yaw (truth) | `/odom` yaw | Error (`truth - odom`) | Relative error |
+|---|---:|---:|---:|---:|---:|
+| Before | 0.23 m | 1.8445 rad (105.68°) | 1.6231 rad (93.00°) | +0.2214 rad (+12.69°) | -12.0% |
+| After | 0.20 m | 1.6017 rad (91.77°) | 1.6120 rad (92.36°) | -0.0104 rad (-0.59°) | +0.65% |
+
+- **Sensors & TF:** `/scan` publishes at ~10 Hz (sim time) in `lidar_link` and aligns with the room walls and boxes; `/imu` publishes at ~100 Hz in `imu_link`; `/camera/image_raw` publishes at ~30 Hz (640x480) in `camera_optical_frame`. `tf2_tools view_frames` confirms one connected TF tree rooted at `odom`.
+
+### Findings & known limitations
+
+- **Wrapped angles hide full turns:** An initial 360° spin appeared close to 0° after wrapping; switching to a ~90° turn isolated the `12.0%` under-estimate cleanly and confirmed the `0.20 m` effective track width.
+- **Open-loop `odom` still drifts over long loops:** Even after calibrating `wheel_separation`, pure wheel odometry accumulates heading and position drift over repeated turns. Per REP 105, `odom → base_footprint` remains continuous for local control, while IMU fusion (EKF) and `map → odom` (SLAM/AMCL in later projects) correct global drift.
+- **Caster model:** The caster is a fixed low-friction sphere (`mu1 = mu2 = 0.001`) rather than a trailing swivel joint, trading mechanical realism for solver stability.
+
+See `notes/p3_defense_sheet.md` for full design trade-offs, derivations and test notes.
+
+---
+
 ## Roadmap
 
-Planned next: a diff-drive robot in Gazebo Harmonic with `ros2_control`, odometry and sensing, a behavior layer, SLAM Toolbox and AMCL, Nav2, then arm kinematics, `ros2_control` for an arm, MoveIt 2, and a pick-and-place project.
+Planned next: a behavior layer, SLAM Toolbox and AMCL, Nav2, then arm kinematics, `ros2_control` for an arm, MoveIt 2, and a pick-and-place project.
 
 ## License
 
