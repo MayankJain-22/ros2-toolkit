@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from turtle_ctrl.angles import wrap_angle
+from tk_utils.angles import wrap_angle
 from turtle_ctrl.goto_controller import GoToController
 
 START_POSES = [

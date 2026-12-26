@@ -1,7 +1,7 @@
 import math
 
-from turtle_ctrl.angles import wrap_angle
-from turtle_ctrl.pid import PID
+from tk_utils.angles import wrap_angle
+from tk_utils.pid import PID
 
 
 class GoToController:
