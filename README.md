@@ -198,6 +198,12 @@ All numbers come from the CSVs in the `results/p2/` folders. Setup: `v_max` = 2 
 
 Heading metrics cover the 7 poses that need a turn. Position settling time is unchanged because it is set by `v_max`, not by the heading loop.
 
+![Trajectories from the 10 start poses](results/p2/trials/trajectories_grid.png)
+
+![Heading Kp sweep](results/p2/trials/sweep_kp.png)
+
+![Heading Kd sweep at Kp = 6](results/p2/trials/sweep_kd_kp6.0.png)
+
 #### 2. Waypoint follower: switch radius
 
 2-lap square, start (2, 2).
@@ -210,6 +216,8 @@ Heading metrics cover the 7 poses that need a turn. Position settling time is un
 
 These times run until speed drops below 0.05 m/s, so they include the stopping tail. With the first-arrival end rule used in section 4, radius 0.5 gives 27.65 s and radius 1.0 gives 25.23 s.
 
+![Waypoint follower: switch radius](results/p2/waypoints/waypoints_comparison.png)
+
 #### 3. Pure pursuit: look-ahead sweep
 
 | L (m) | Square 2 laps: time (s) | Mean CTE | Max CTE | Circle r = 3: time (s) | Mean CTE | Max CTE |
@@ -220,6 +228,8 @@ These times run until speed drops below 0.05 m/s, so they include the stopping t
 | 1.5 | 23.76 | 0.114 | 0.292 | 9.92 | 0.008 | 0.021 |
 
 The square runs at L = 0.3 and 0.6 diverged until the turtle hit the arena wall, so their CTE values only reflect the distance to the wall and are not reported.
+
+![Pure pursuit: look-ahead sweep](results/p2/pure_pursuit/pure_pursuit_trajectories.png)
 
 #### 4. Pure pursuit vs waypoint follower
 
@@ -239,6 +249,8 @@ Rounded square (corner radius 1.2 m), 2 laps:
 | Waypoint follower, r = 0.5 | 32.11 | 0.015 | 0.041 |
 
 The follower is slow on the rounded square mainly because its speed is proportional to the distance to the next waypoint, which throttles it on closely spaced waypoints. Pure pursuit holds constant speed.
+
+![Rounded square comparison](results/p2/rounded_square/rounded_square_comparison.png)
 
 ### Findings
 
