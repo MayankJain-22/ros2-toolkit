@@ -28,7 +28,7 @@
   <gazebo>
     <plugin filename="gz_ros2_control-system"
             name="gz_ros2_control::GazeboSimROS2ControlPlugin">
-      <parameters>$(find tkbot_bringup)/config/controllers.yaml</parameters>
+      <parameters>$(arg controllers_file)</parameters>
     </plugin>
   </gazebo>
 

@@ -18,9 +18,10 @@ def generate_launch_description():
     urdf_file = os.path.join(desc_pkg, 'urdf', 'tkbot.urdf.xacro')
     world_file = os.path.join(bringup_pkg, 'worlds', 'room.sdf')
     bridge_config = os.path.join(bringup_pkg, 'config', 'bridge.yaml')
+    controllers_file = os.path.join(bringup_pkg, 'config', 'controllers.yaml')
 
     robot_description = ParameterValue(
-        Command(['xacro ', urdf_file]),
+        Command(['xacro ', urdf_file, ' controllers_file:=', controllers_file]),
         value_type=str,
     )
 
